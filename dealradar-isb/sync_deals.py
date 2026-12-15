@@ -362,6 +362,106 @@ def push_to_sheet(source_key: str, deals: list[dict]):
     res = requests.post(APPS_SCRIPT_URL, json=payload, timeout=25)
     print(f"[SYNC] {source_key} ({len(deals)} deals) -> {res.status_code}: {res.text}")
 
+def sync_bakeries_isb() -> list[dict]:
+    """
+    Official Islamabad bakery & dessert deals (Layers, Tehzeeb, Sugareve, Burning Brownie)
+    including bank card alliances and combo offers.
+    """
+    bakery_items = [
+        (
+            "Layers Bakeshop — Bank Card Alliance",
+            "Cafe",
+            "ALL",
+            "Layers Islamabad (F-7, F-10, F-11, I-8)",
+            "20% OFF",
+            20,
+            "Max Rs. 1,500",
+            ["Mon", "Tue", "Wed", "Thu"],
+            "Cash: Full Menu Price | Card: 20% off cakes, sundaes & brownies on HBL & Meezan cards.",
+            ["HBL", "Meezan"],
+            "Layers Bakeshop Islamabad",
+            "https://layers.pk"
+        ),
+        (
+            "Layers Bakeshop — 3-Piece Sundae / Brownie Box",
+            "Cafe",
+            "ALL",
+            "Layers Islamabad (F-7, F-10, F-11, I-8)",
+            "COMBO Rs. 1,150",
+            15,
+            "Save Rs. 200",
+            ["ALL"],
+            "Cash: Rs. 1,150 combo | Card: Extra 15% off with SadaPay / NayaPay.",
+            ["Walk-In", "SadaPay", "NayaPay"],
+            "Layers Bakeshop F-10 Islamabad",
+            "https://layers.pk"
+        ),
+        (
+            "Tehzeeb Bakers — Bank & Wallet Discount",
+            "Cafe",
+            "ALL",
+            "Tehzeeb Islamabad (Blue Area, F-6, F-7, F-10, F-11, G-11, I-8)",
+            "20% OFF",
+            20,
+            "Max Rs. 1,200",
+            ["ALL"],
+            "Cash: Standard Price | Card: 20% off cakes, biscuits, pizza & bakery items on Alfalah & Meezan.",
+            ["Alfalah", "Meezan"],
+            "Tehzeeb Bakers Islamabad",
+            "https://tehzeeb.com"
+        ),
+        (
+            "Sugareve — Custom Cakes & Desserts",
+            "Cafe",
+            "F-10",
+            "Sugareve (F-10 Markaz, F-7, I-8)",
+            "25% OFF",
+            25,
+            "Max Rs. 2,000",
+            ["Mon", "Tue", "Wed", "Thu", "Fri"],
+            "Cash: Full Price | Card: 25% off pastries, cheesecakes & celebration cakes via HBL & UBL.",
+            ["HBL", "UBL"],
+            "Sugareve Islamabad",
+            "https://instagram.com"
+        ),
+        (
+            "Burning Brownie — Dessert & Coffee Deal",
+            "Cafe",
+            "F-7",
+            "Beverly Centre F-6, F-7, F-11",
+            "30% OFF",
+            30,
+            "Max Rs. 1,800",
+            ["Mon", "Tue", "Wed"],
+            "Cash: Full Price | Card: 30% off NY cheesecakes & specialty coffee on HBL Platinum/Gold.",
+            ["HBL"],
+            "Burning Brownie Islamabad",
+            "https://burningbrownie.com"
+        ),
+    ]
+
+    deals = []
+    for title, cat, sector, area, badge, val, cap, days, terms, banks, mq, url in bakery_items:
+        deals.append({
+            "id": make_deal_id("bakery", title),
+            "merchant": title,
+            "category": cat,
+            "sector": sector,
+            "area": area,
+            "badge": badge,
+            "isBogo": False,
+            "discountValue": val,
+            "maxCap": cap,
+            "validDays": days,
+            "terms": terms,
+            "banks": banks,
+            "mapsQuery": mq,
+            "sourceUrl": url
+        })
+    return deals
+
+
+
 
 if __name__ == "__main__":
     sources = {
@@ -373,3 +473,5 @@ if __name__ == "__main__":
     }
     for key, items in sources.items():
         push_to_sheet(key, items)
+        push_to_sheet("BAKERY_ISB", sync_bakeries_isb())
+
