@@ -394,6 +394,35 @@ def push_to_sheet(source_key: str, deals: list[dict]):
     res = requests.post(APPS_SCRIPT_URL, json=payload, timeout=30)
     print(f"[SYNC] {source_key} ({len(deals)} deals) -> {res.status_code}: {res.text}")
 
+def sync_buffets_isb():
+    buffet_items = [
+        ("Salt'n Pepper Village — Grand Dinner Buffet", "Blue Area", "Jinnah Avenue, Blue Area", "DINNER Rs. 3,190", 25, "⏰ 7:30 PM – 11:00 PM", ["ALL"], "Cash: Rs. 3,190+tax (50+ Desi, Live BBQ & Karahi) | Card: 25% off on HBL & Meezan cards.", ["Walk-In", "HBL", "Meezan"], "Salt'n Pepper Village Blue Area Islamabad", "https://saltnpepper.com.pk"),
+        ("Chaaye Khana — Signature Hi-Tea Buffet", "F-6", "Super Market F-6, F-7 & E-11", "HI-TEA Rs. 1,790", 20, "⏰ 4:00 PM – 6:30 PM", ["Mon", "Tue", "Wed", "Thu", "Fri"], "Cash: Rs. 1,790+tax (Sandwiches, Wings, Pastries & Chai) | Card: 20% off on Alfalah & Meezan.", ["Walk-In", "Alfalah", "Meezan"], "Chaaye Khana F-6 Islamabad", "https://chaayekhana.com"),
+        ("Kabul Restaurant — Afghan & BBQ Dinner Buffet", "F-7", "Jinnah Super, F-7 Markaz", "DINNER Rs. 2,650", 30, "⏰ 7:30 PM – 11:00 PM", ["ALL"], "Cash: Rs. 2,650+tax (Kabuli Pulao, Mutton Tikka & Dum Pukht) | Card: 30% off on HBL Platinum/Gold.", ["Walk-In", "HBL", "Alfalah"], "Kabul Restaurant F-7 Markaz Islamabad", "https://instagram.com"),
+        ("Bundu Khan — Lunch & Dinner BBQ Buffet", "F-10", "F-10 Markaz & E-11/2 Markaz", "BUFFET Rs. 2,290", 25, "⏰ 1:00 PM – 3:30 PM & 7:30 PM – 11:00 PM", ["ALL"], "Cash: Rs. 2,290+tax (Malai Boti, Reshmi Kabab & Biryani) | Card: 25% off on Meezan & HBL.", ["Walk-In", "Meezan", "HBL"], "Bundu Khan F-10 Markaz Islamabad", "https://bundukhan.pk"),
+        ("Charsi Tikka & Karahi — E-11 Family Dinner Buffet", "E-11", "Main Double Road, E-11/2 Islamabad", "DINNER Rs. 1,650", 20, "⏰ 7:30 PM – 11:30 PM", ["ALL"], "Cash: Rs. 1,650 net (Mutton Karahi, Shinwari Tikka & Pulao) | Card: 15% cashback via SadaPay & NayaPay.", ["Walk-In", "SadaPay", "NayaPay"], "E-11 Markaz Islamabad Restaurants", "https://google.com"),
+        ("Desi Dera — Student & Family Buffet (G-11 / H-13)", "G-11", "G-11 Markaz (5 mins from H-13 / NUST)", "BUFFET Rs. 1,390", 20, "⏰ 1:00 PM – 4:00 PM & 7:30 PM – 11:00 PM", ["ALL"], "Cash: Rs. 1,390 net (Chicken Karahi, Seekh Kabab & Biryani) | Card: 15% off on Meezan & NayaPay.", ["Walk-In", "Meezan", "NayaPay"], "G-11 Markaz Islamabad Restaurants", "https://google.com")
+    ]
+    deals = []
+    for title, sector, area, badge, val, timing, days, terms, banks, mq, url in buffet_items:
+        deals.append({
+            "id": make_deal_id("buffet", title),
+            "merchant": title,
+            "category": "Buffet",
+            "sector": sector,
+            "area": area,
+            "badge": badge,
+            "isBogo": False,
+            "discountValue": val,
+            "maxCap": timing,
+            "validDays": days,
+            "terms": terms,
+            "banks": banks,
+            "mapsQuery": mq,
+            "sourceUrl": url
+        })
+    return deals
+
 
 if __name__ == "__main__":
     sources = {
@@ -407,5 +436,7 @@ if __name__ == "__main__":
     for key, items in sources.items():
         try:
             push_to_sheet(key, items)
+            push_to_sheet("BUFFET_ISB", sync_buffets_isb())
+
         except Exception as err:
             print(f"[ERROR] Failed syncing {key}: {err}")
