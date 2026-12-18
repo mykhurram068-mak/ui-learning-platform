@@ -211,6 +211,24 @@
       color: var(--blue);
     }
 
+        .install-btn {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+    .install-btn.visible {
+      display: inline-flex;
+    }
+
     .sector-box {
       display: flex;
       align-items: center;
@@ -766,6 +784,9 @@
         </div>
 
         <div class="location-controls">
+
+          <button id="installAppBtn" class="install-btn" type="button">📲 Install App</button>
+
           <button id="nearMeBtn" class="near-me-btn" type="button" title="Sort discounts by nearest branch to your GPS location">
             <span>📡</span>
             <span id="nearMeLabel">Near Me</span>
@@ -1509,6 +1530,46 @@
       });
     });
 
+
+        // One-Tap PWA Install Prompt
+    let deferredPrompt = null;
+    const installAppBtn = document.getElementById("installAppBtn");
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+    if (!isStandalone) {
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installAppBtn.classList.add("visible");
+      });
+
+      // Show button on iPhone Safari too so users get Add-to-Home-Screen guidance
+      if (isIos) {
+        installAppBtn.classList.add("visible");
+      }
+
+      installAppBtn.addEventListener("click", async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === "accepted") {
+            installAppBtn.classList.remove("visible");
+            showToast("Installing DealRadar ISB...");
+          }
+          deferredPrompt = null;
+        } else if (isIos) {
+          showToast("Tap Safari's Share icon (↑) → 'Add to Home Screen'");
+        }
+      });
+
+      window.addEventListener("appinstalled", () => {
+        installAppBtn.classList.remove("visible");
+        showToast("DealRadar ISB installed!");
+      });
+    }
+
+    
     renderBrands();
     renderWallets();
     renderDeals();
