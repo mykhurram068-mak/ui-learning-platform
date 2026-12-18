@@ -1,4 +1,4 @@
-const CACHE_NAME = "dealradar-isb-v1";
+const CACHE_NAME = "dealradar-isb-v3";
 const ASSETS = [
   "/dealradar-isb/",
   "/dealradar-isb/index.html",
