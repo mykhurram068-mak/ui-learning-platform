@@ -437,8 +437,6 @@ if __name__ == "__main__":
         try:
             push_to_sheet(key, items)
             push_to_sheet("BUFFET_ISB", sync_buffets_isb())
-            push_to_sheet("RWP_DEALS", sync_rawalpindi_deals())
-
-
+            
         except Exception as err:
             print(f"[ERROR] Failed syncing {key}: {err}")
