@@ -210,7 +210,7 @@
       border-color: var(--blue);
       color: var(--blue);
     }
-
+/*
         .install-btn {
       display: none;
       align-items: center;
@@ -228,7 +228,42 @@
     .install-btn.visible {
       display: inline-flex;
     }
+*/
 
+        .install-btn {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--emerald);
+      background: var(--emerald);
+      color: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+    .install-btn.visible { display: inline-flex; }
+
+    .radius-pills { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .radius-pill {
+      background: var(--surface);
+      border: 1px solid rgba(37, 99, 235, 0.35);
+      color: var(--text-main);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .radius-pill.active {
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+    }
+
+    
     .sector-box {
       display: flex;
       align-items: center;
@@ -1066,7 +1101,8 @@
       search: "",
       todayOnly: false,
       savedIds: JSON.parse(localStorage.getItem("dr_saved") || "[]"),
-      userCoords: null
+      userCoords: null,
+      radiusKm: 5
     };
 
     const $ = id => document.getElementById(id);
@@ -1108,6 +1144,13 @@
 
     function getClosestDistanceKm(deal) {
       if (!state.userCoords) return null;
+
+      const dLat = parseFloat(deal.lat);
+      const dLng = parseFloat(deal.lng);
+      if (!isNaN(dLat) && !isNaN(dLng)) {
+        return haversineKm(state.userCoords.lat, state.userCoords.lng, dLat, dLng);
+      }
+    
       const combined = `${deal.sector || ""} ${deal.area || ""}`.toLowerCase();
       let best = Infinity;
 
@@ -1293,6 +1336,14 @@
       const enriched = state.deals
         .filter(d => {
           const matchSector = state.userCoords ? true : matchesSelectedArea(d, state.sector);
+
+          /*const distKm = state.userCoords ? getDealDistanceKm(d) : null;*/
+          const distKm = state.userCoords ? getClosestDistanceKm(d) : null;
+          const matchRadius =
+            !state.userCoords ||
+            state.radiusKm === "ALL" ||
+            (distKm !== null && distKm <= Number(state.radiusKm));
+          
           const matchBrand = state.selectedBrand === "ALL" || extractBrandName(d) === state.selectedBrand;
           const matchCat =
             state.category === "ALL" ||
@@ -1318,7 +1369,7 @@
             (d.terms || "").toLowerCase().includes(q) ||
             (d.banks || []).some(b => b.toLowerCase().includes(q));
 
-          return matchSector && matchBrand && matchCat && matchWallet && matchToday && matchPayMode && matchSearch;
+          return matchSector && matchBrand && matchCat && matchWallet && matchToday && matchPayMode && matchSearch && matchRadius;
         })
         .map(d => ({
           ...d,
@@ -1485,6 +1536,18 @@
     // Event Listeners
     $("nearMeBtn").addEventListener("click", () => toggleNearMe());
     $("disableGpsBtn").addEventListener("click", () => toggleNearMe(false));
+
+   $("exitGpsBtn").addEventListener("click", () => toggleNearMe(false));
+
+    document.querySelectorAll("#radiusPills [data-radius]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#radiusPills [data-radius]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.radiusKm = btn.dataset.radius === "ALL" ? "ALL" : Number(btn.dataset.radius);
+        renderDeals();
+      });
+    });
+
 
     $("sectorSelect").value = state.sector;
     $("sectorSelect").addEventListener("change", e => {
