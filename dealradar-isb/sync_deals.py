@@ -535,9 +535,6 @@ def sync_rawalpindi_deals():
         })
     return deals
 
-    # ------------------------------------------------------------------------------
-# 8. INDEPENDENT LOCAL EATERIES — TWIN CITIES (RAWALPINDI & ISLAMABAD)
-# ------------------------------------------------------------------------------
 def sync_local_eateries_twin_cities() -> list[dict]:
     """
     20 verified neighborhood & independent eateries across Rawalpindi & Islamabad
