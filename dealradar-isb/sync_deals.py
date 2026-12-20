@@ -537,7 +537,7 @@ def sync_rawalpindi_deals():
 
 def sync_local_eateries_twin_cities() -> list[dict]:
     local_spots = [
-        # --- RAWALPINDI ---
+        
         (
             "Hot n Chilli — Spicy Rolls & BBQ Platter",
             "Eatery",
@@ -667,7 +667,7 @@ def sync_local_eateries_twin_cities() -> list[dict]:
             73.0721,
         ),
 
-        # --- ISLAMABAD ---
+        
         (
             "TBC — The Burger Co. (Gourmet Burgers)",
             "Eatery",
