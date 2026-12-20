@@ -860,10 +860,10 @@ def sync_local_eateries_twin_cities() -> list[dict]:
             33.6492,
             73.0371,
         ),
-        ]
-        deals = []
-          for title, cat, sector, area, badge, val, cap, days, terms, banks, mq, url, lat, lng in local_spots:
-              deals.append({
+    ]
+    deals = []
+    for title, cat, sector, area, badge, val, cap, days, terms, banks, mq, url, lat, lng in local_spots:
+        deals.append({
                 "id": make_deal_id("local", title),
                 "merchant": title.strip(),
                 "category": cat,
@@ -881,8 +881,7 @@ def sync_local_eateries_twin_cities() -> list[dict]:
                 "lat": lat,
                 "lng": lng,
               })
-
-    return deals
+return deals
 
 
 
