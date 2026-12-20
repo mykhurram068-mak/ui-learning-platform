@@ -553,6 +553,22 @@ def sync_local_eateries_twin_cities() -> list[dict]:
             "https://hbl.com",
             33.6368,
             73.0712,
+        ),
+        (
+            "Dera Restaurant — Traditional Karahi & Handi",
+            "Eatery",
+            "Scheme III",
+            "Main Commercial, Chaklala Scheme III, Rawalpindi",
+            "30% OFF",
+            30,
+            "Max Rs. 2,500",
+            ["Mon", "Tue", "Wed", "Thu"],
+            "Cash: Full Menu Price | Card: Flat 30% off mutton karahi & live BBQ on HBL Platinum/Gold & Alfalah.",
+            ["HBL", "Alfalah"],
+            "Dera Restaurant Chaklala Scheme 3 Rawalpindi",
+            "https://bankalfalah.com",
+            33.5789,
+            73.0958,
         )
     ]
     deals = []
