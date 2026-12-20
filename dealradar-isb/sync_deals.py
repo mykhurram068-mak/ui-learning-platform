@@ -540,8 +540,7 @@ def sync_local_eateries_twin_cities() -> list[dict]:
     20 verified neighborhood & independent eateries across Rawalpindi & Islamabad
     with exact (lat, lng) coordinates for pinpoint Near Me distance filtering.
     """
-    local_spots = [
-     
+    local_spots = [     
         (
             "Hot n Chilli — Spicy Rolls & BBQ Platter",
             "Eatery",
@@ -669,9 +668,7 @@ def sync_local_eateries_twin_cities() -> list[dict]:
             "https://meezanbank.com",
             33.6358,
             73.0721,
-        ),
-
-        
+        ),        
         (
             "TBC — The Burger Co. (Gourmet Burgers)",
             "Eatery",
@@ -866,8 +863,7 @@ def sync_local_eateries_twin_cities() -> list[dict]:
         ),
     ]
     deals = []
-        for title, cat, sector, area, badge, val, cap, days, terms, banks, mq, url, lat, lng in local_spots:
-        deals.append({
+        for title, cat, sector, area, badge, val, cap, days, terms, banks, mq, url, lat, lng in local_spots: deals.append({
         "id": make_deal_id("local", title),
         "merchant": title,
         "category": cat,
