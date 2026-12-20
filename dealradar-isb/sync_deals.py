@@ -536,11 +536,8 @@ def sync_rawalpindi_deals():
     return deals
 
 def sync_local_eateries_twin_cities() -> list[dict]:
-    """
-    20 verified neighborhood & independent eateries across Rawalpindi & Islamabad
-    with exact (lat, lng) coordinates for pinpoint Near Me distance filtering.
-    """
-    local_spots = [     
+    local_spots = [
+        # --- RAWALPINDI ---
         (
             "Hot n Chilli — Spicy Rolls & BBQ Platter",
             "Eatery",
@@ -668,7 +665,9 @@ def sync_local_eateries_twin_cities() -> list[dict]:
             "https://meezanbank.com",
             33.6358,
             73.0721,
-        ),        
+        ),
+
+        # --- ISLAMABAD ---
         (
             "TBC — The Burger Co. (Gourmet Burgers)",
             "Eatery",
@@ -750,7 +749,7 @@ def sync_local_eateries_twin_cities() -> list[dict]:
             73.0131,
         ),
         (
-            " Brim Burgers — Double Smash & Fries",
+            "Brim Burgers — Double Smash & Fries",
             "Eatery",
             "F-11",
             "Hilal Road, F-11 Markaz, Islamabad",
@@ -861,27 +860,28 @@ def sync_local_eateries_twin_cities() -> list[dict]:
             33.6492,
             73.0371,
         ),
-    ]
+        ]
         deals = []
-    for title, cat, sector, area, badge, val, cap, days, terms, banks, mq, url, lat, lng in local_spots:
-        deals.append({
-            "id": make_deal_id("local", title),
-            "merchant": title.strip(),
-            "category": cat,
-            "sector": sector,
-            "area": area,
-            "badge": badge,
-            "isBogo": "BUY 1" in badge.upper(),
-            "discountValue": val,
-            "maxCap": cap,
-            "validDays": days,
-            "terms": terms,
-            "banks": banks,
-            "mapsQuery": mq,
-            "sourceUrl": url if url.startswith("http") else f"https://{url}",
-            "lat": lat,
-            "lng": lng,
-        })
+          for title, cat, sector, area, badge, val, cap, days, terms, banks, mq, url, lat, lng in local_spots:
+              deals.append({
+                "id": make_deal_id("local", title),
+                "merchant": title.strip(),
+                "category": cat,
+                "sector": sector,
+                "area": area,
+                "badge": badge,
+                "isBogo": "BUY 1" in badge.upper(),
+                "discountValue": val,
+                "maxCap": cap,
+                "validDays": days,
+                "terms": terms,
+                "banks": banks,
+                "mapsQuery": mq,
+                "sourceUrl": url,
+                "lat": lat,
+                "lng": lng,
+              })
+
     return deals
 
 
