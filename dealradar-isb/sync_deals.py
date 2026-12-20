@@ -862,26 +862,28 @@ def sync_local_eateries_twin_cities() -> list[dict]:
             73.0371,
         ),
     ]
-    deals = []
-        for title, cat, sector, area, badge, val, cap, days, terms, banks, mq, url, lat, lng in local_spots: deals.append({
-        "id": make_deal_id("local", title),
-        "merchant": title,
-        "category": cat,
-        "sector": sector,
-        "area": area,
-        "badge": badge,
-        "isBogo": "BUY 1" in badge.upper(),
-        "discountValue": val,
-        "maxCap": cap,
-        "validDays": days,
-        "terms": terms,
-        "banks": banks,
-        "mapsQuery": mq,
-        "sourceUrl": url,
-        "lat": lat,
-        "lng": lng,
-    })
-return deals
+        deals = []
+    for title, cat, sector, area, badge, val, cap, days, terms, banks, mq, url, lat, lng in local_spots:
+        deals.append({
+            "id": make_deal_id("local", title),
+            "merchant": title.strip(),
+            "category": cat,
+            "sector": sector,
+            "area": area,
+            "badge": badge,
+            "isBogo": "BUY 1" in badge.upper(),
+            "discountValue": val,
+            "maxCap": cap,
+            "validDays": days,
+            "terms": terms,
+            "banks": banks,
+            "mapsQuery": mq,
+            "sourceUrl": url if url.startswith("http") else f"https://{url}",
+            "lat": lat,
+            "lng": lng,
+        })
+    return deals
+
 
 
 if __name__ == "__main__":
