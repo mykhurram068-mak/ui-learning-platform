@@ -535,49 +535,6 @@ def sync_rawalpindi_deals():
         })
     return deals
 
-def sync_local_eateries_twin_cities() -> list[dict]:
-    local_spots = [       
-        (
-            "Hot n Chilli — Spicy Rolls & BBQ Platter",
-            "Eatery",
-            "Commercial Market",
-            "B-Block, Commercial Market, Satellite Town RWP",
-            "25% OFF",
-            25,
-            "Max Rs. 1,200",
-            ["ALL"],
-            "Cash: Full Menu Price | Card: 25% off paratha rolls, malai boti & platters on HBL & Meezan cards.",
-            ["HBL", "Meezan"],
-            "Hot n Chilli Commercial Market Rawalpindi",
-            "https://hbl.com",
-            33.6368,
-            73.0712,
-        ),
-    ]
-     deals = []
-    for item in local_spots:
-        title, cat, sector, area, badge, val, cap, days, terms, banks, mq, url, lat, lng = item
-        full_url = url if url.startswith("http") else f"https://{url}"
-        deals.append({
-            "id": make_deal_id("local", title),
-            "merchant": title.strip(),
-            "category": cat,
-            "sector": sector,
-            "area": area,
-            "badge": badge,
-            "isBogo": "BUY 1" in badge.upper(),
-            "discountValue": val,
-            "maxCap": cap,
-            "validDays": days,
-            "terms": terms,
-            "banks": banks,
-            "mapsQuery": mq,
-            "sourceUrl": full_url,
-            "lat": lat,
-            "lng": lng,
-        })
-    return deals
-
 if __name__ == "__main__":
     sources = {
         "KFC_PK": sync_kfc_pk(),
