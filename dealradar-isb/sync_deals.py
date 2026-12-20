@@ -441,7 +441,7 @@ def sync_rawalpindi_deals():
             "Cash: Rs. 2,850+tax (60+ Desi, BBQ, Chinese & Live Grill dishes) | Card: 25% off on HBL & Meezan cards.",
             ["Walk-In", "HBL", "Meezan"],
             "Monal Downtown Saddar Rawalpindi",
-            "https://themonal.com",
+            "https://themonal.com"
         ),
         (
             "Bar.B.Q Tonight — Bahria Town Dinner Buffet",
@@ -455,7 +455,7 @@ def sync_rawalpindi_deals():
             "Cash: Rs. 2,990+tax (Signature Tikka, Reshmi Kabab, Karahi & Desserts) | Card: 25% off on HBL & Alfalah.",
             ["Walk-In", "HBL", "Alfalah"],
             "Bar.B.Q Tonight Bahria Town Phase 7 Rawalpindi",
-            "https://bbqtonight.com",
+            "https://bbqtonight.com"
         ),
         (
             "Hardee's Pakistan — Giga Mall & Bahria Combo",
@@ -469,7 +469,7 @@ def sync_rawalpindi_deals():
             "Cash: Full Menu Price | Card: Flat 30% off thickburgers & combos on HBL & UBL cards.",
             ["HBL", "UBL"],
             "Hardees Giga Mall DHA Phase 2 Rawalpindi",
-            "https://hardees.com.pk",
+            "https://hardees.com.pk"
         ),
         (
             "Savour Foods — Pulao Kabab Family Deal",
@@ -483,7 +483,7 @@ def sync_rawalpindi_deals():
             "Cash: Rs. 1,190 combo price | Card: Extra 15% cashback via SadaPay & NayaPay QR/Card.",
             ["Walk-In", "SadaPay", "NayaPay"],
             "Savour Foods Commercial Market Rawalpindi",
-            "https://savourfoods.com.pk",
+            "https://savourfoods.com.pk"
         ),
         (
             "Layers Bakeshop — Rawalpindi Card Discount",
@@ -497,7 +497,7 @@ def sync_rawalpindi_deals():
             "Cash: Full Menu Price | Card: 20% off cakes, sundaes & brownies on HBL & Meezan cards.",
             ["HBL", "Meezan"],
             "Layers Bakeshop Bahria Town Rawalpindi",
-            "https://layers.pk",
+            "https://layers.pk"
         ),
         (
             "Tehzeeb Bakers — Saddar & Commercial Market Offer",
@@ -511,7 +511,7 @@ def sync_rawalpindi_deals():
             "Cash: Standard Price | Card: 20% off pizza, cakes & bakery items on Alfalah & Meezan cards.",
             ["Alfalah", "Meezan"],
             "Tehzeeb Bakers Saddar Rawalpindi",
-            "https://tehzeeb.com",
+            "https://tehzeeb.com"
         ),
     ]
 
@@ -531,7 +531,7 @@ def sync_rawalpindi_deals():
             "terms": terms,
             "banks": banks,
             "mapsQuery": mq,
-            "sourceUrl": url,
+            "sourceUrl": url
         })
     return deals
 
