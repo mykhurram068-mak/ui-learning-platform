@@ -255,57 +255,8 @@ def scrape_broadway_pk() -> list[dict]:
         return []
 return deals
 
-def scrape_dominos_pk() -> list[dict]:
-    url = "dominos.com.pk"
-    deals = []
-    seen = set()
-try:
-    resp = requests.get(url, headers=HEADERS, timeout=25)
-    if resp.status_code != 200:
-        print(f"[WARN] Domino's returned HTTP {resp.status_code}")
-    return []
-    soup = BeautifulSoup(resp.text, "html.parser")
-    candidates = extract_json_ld_offers(soup)
-    for card in soup.select("[class*='deal'], [class*='product'], [class*='card']"):text = " ".join(card.get_text(" ", strip=True).split())
-        if not (12 <= len(text) <= 180):
-            continue
-            price_match = re.search(r"Rs.?\s*([\d,]{3,6})", text, re.I)
-            if not price_match:
-                continue
-                price = int(price_match.group(1).replace(",", ""))
-                title = re.split(r"Rs.?\s*[\d,]{3,6}", text, flags=re.I)[0].strip(" -:|•")
-                if 4 <= len(title) <= 65:
-                    candidates.append((title, price))
-                    for title, price in candidates:clean_title = " ".join(title.split())
-                        low = clean_title.lower()
-                    if low in seen:
-                        continue
-                        seen.add(low)
-                        is_bogo = "buy 1" in low or "bogo" in low
-                        deals.append({
-                            "id": make_deal_id("dominos", clean_title),
-                            "merchant": f"Domino's PK — {clean_title}",
-                            "category": "Eatery",
-                            "sector": "ALL",
-                            "area": "Domino's Twin Cities (Islamabad & Rawalpindi)",
-                            "badge": "BUY 1 GET 1" if is_bogo else f"Rs. {price:,}",
-                            "isBogo": is_bogo,
-                            "discountValue": 50 if is_bogo else 25, "maxCap": f"Live Deal Rs. {price:,}",
-                            "validDays": ["ALL"],
-                            "terms": f"Cash: Rs. {price:,} live deal on dominos.com.pk | Card: Same official deal.",
-                            "banks": ["Walk-In"],
-                            "mapsQuery": "Dominos Pizza Islamabad Rawalpindi",
-                            "sourceUrl": url,
-                            "lat": "",
-                            "lng": "",
-                        })
-except Exception as exc:
-    print(f"[ERROR] Domino's live scrape failed: {exc}")
-    return []
-return deals
-
 if name == "main":
     push_to_sheet("KFC_LIVE", scrape_kfc_pk())
     push_to_sheet("CHEEZIOUS_LIVE", scrape_cheezious_pk())
     push_to_sheet("BROADWAY_LIVE", scrape_broadway_pk())
-    push_to_sheet("DOMINOS_LIVE", scrape_dominos_pk())
+    
