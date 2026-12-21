@@ -65,9 +65,6 @@ def push_bank_deals(source_key: str, deals: list[dict]):
     res = requests.post(APPS_SCRIPT_URL, json=payload, timeout=30)
     print(f"[BANK SYNC] {source_key} ({len(deals)} deals) -> {res.status_code}: {res.text[:140]}")
 
-# ------------------------------------------------------------------------------
-# 1. LIVE PORTAL SCRAPER (Meezan / Public HTML Deal Cards)
-# ------------------------------------------------------------------------------
 def scrape_meezan_twin_cities() -> list[dict]:
     url = "https://meezanbank.com"
     deals = []
@@ -109,14 +106,10 @@ def scrape_meezan_twin_cities() -> list[dict]:
                 })
     except Exception as exc:
         print(f"[WARN] Meezan live scrape skipped: {exc}")
-
-    # Deduplicate by ID
+    
     unique = {d["id"]: d for d in deals}
     return list(unique.values())
 
-# ------------------------------------------------------------------------------
-# 2. EXPANDED TWIN CITIES BANK DIRECTORY (HBL, Alfalah, UBL, Meezan, MCB)
-# ------------------------------------------------------------------------------
 def get_verified_bank_directory() -> list[dict]:
     """
     Structured Twin Cities bank dining alliances across Rawalpindi & Islamabad.
