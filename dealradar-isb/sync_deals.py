@@ -255,7 +255,7 @@ def scrape_broadway_pk() -> list[dict]:
         return []
         return deals
 
-if name == "main":
+if __name__ == "__main__":
     push_to_sheet("KFC_LIVE", scrape_kfc_pk())
     push_to_sheet("CHEEZIOUS_LIVE", scrape_cheezious_pk())
     push_to_sheet("BROADWAY_LIVE", scrape_broadway_pk())
