@@ -5,8 +5,8 @@ import re
 import requests
 from bs4 import BeautifulSoup
 
-APPS_SCRIPT_URL = os.environ["https://script.google.com/macros/s/AKfycbyIGtX1DT6xugaOwI29gnAqLlQsrnNmhvVMrYwypg3uu7lfVqSaf5BieIASvANiKFWJ/exec"]
-SYNC_SECRET = os.environ["runningTheISBDeal@2026"]
+APPS_SCRIPT_URL = os.environ.get("https://script.google.com/macros/s/AKfycbyIGtX1DT6xugaOwI29gnAqLlQsrnNmhvVMrYwypg3uu7lfVqSaf5BieIASvANiKFWJ/exec")
+SYNC_SECRET = os.environ.get("runningTheISBDeal@2026")
 
 HEADERS = {
     "User-Agent": (
