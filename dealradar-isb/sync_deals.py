@@ -253,7 +253,7 @@ def scrape_broadway_pk() -> list[dict]:
     except Exception as exc:
         print(f"[ERROR] Broadway live scrape failed: {exc}")
         return []
-return deals
+        return deals
 
 if name == "main":
     push_to_sheet("KFC_LIVE", scrape_kfc_pk())
