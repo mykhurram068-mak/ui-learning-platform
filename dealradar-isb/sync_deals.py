@@ -250,10 +250,10 @@ def scrape_broadway_pk() -> list[dict]:
                 "lat": "",
                 "lng": "",
                 })
-                except Exception as exc:
-                    print(f"[ERROR] Broadway live scrape failed: {exc}")
-                    return []
-            return deals
+    except Exception as exc:
+        print(f"[ERROR] Broadway live scrape failed: {exc}")
+        return []
+return deals
 
 def scrape_dominos_pk() -> list[dict]:
     url = "dominos.com.pk"
