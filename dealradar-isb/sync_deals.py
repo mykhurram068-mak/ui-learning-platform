@@ -885,6 +885,45 @@ def sync_local_eateries_twin_cities() -> list[dict]:
         })
     return deals
 
+def sync_bank_directory_tc() -> list[dict]:
+    entries = [
+        ("English Tea House", "Cafe", "F-7", "F-7/2 Street 16, Islamabad", 25, "Max Rs. 2,000", ["Mon", "Tue", "Wed", "Thu"], ["HBL", "UBL"], "https://hbl.com", 33.7209, 73.0554),
+        ("Mocca Coffee", "Cafe", "F-6", "Kohsar Market F-6/3, Islamabad", 20, "Max Rs. 1,500", ["ALL"], ["HBL", "Meezan"], "https://hbl.com", 33.7298, 73.0751),
+        ("Ox & Grill Steakhouse", "Eatery", "F-7", "F-7 Markaz (Jinnah Super), Islamabad", 30, "Max Rs. 3,000", ["Mon", "Tue", "Wed"], ["HBL", "Alfalah"], "https://hbl.com", 33.7216, 73.0569),
+        ("Khiva Revolving Restaurant", "Buffet", "Blue Area", "Blue Area, Jinnah Avenue, Islamabad", 25, "⏰ 7:30 PM – 11:00 PM", ["ALL"], ["HBL", "Meezan"], "https://hbl.com", 33.7108, 73.0602),
+        ("Mei Kong Chinese", "Eatery", "Bahria Town", "F-7 Markaz & Bahria Phase 7 Rawalpindi", 25, "Max Rs. 2,500", ["Mon", "Tue", "Wed", "Thu"], ["Meezan", "Alfalah"], "https://meezanbank.com", 33.5228, 73.1121),
+        ("Roasters Coffee House & Grill", "Eatery", "F-7", "F-7/2 & Bahria Town Phase 7 Rawalpindi", 30, "Max Rs. 2,500", ["Mon", "Tue", "Wed"], ["HBL", "UBL"], "https://hbl.com", 33.7205, 73.0551),
+        ("14th Street Pizza", "Eatery", "Commercial Market", "F-7, F-10, Bahria Phase 7 & Commercial Market RWP", 30, "Max Rs. 2,000", ["ALL"], ["HBL", "Meezan", "Alfalah"], "https://hbl.com", 33.6364, 73.0716),
+        ("Gloria Jean's Coffees", "Cafe", "DHA", "F-6, F-7, F-11, Centaurus & Giga Mall DHA RWP", 20, "Max Rs. 1,200", ["ALL"], ["Meezan", "Alfalah"], "https://meezanbank.com", 33.5352, 73.1368),
+        ("Baskin Robbins Ice Cream", "Cafe", "Centaurus", "F-7, F-10, Centaurus & Bahria Phase 7 RWP", 20, "Max Rs. 1,000", ["ALL"], ["HBL", "Meezan"], "https://hbl.com", 33.7077, 73.0501),
+        ("Chikachino", "Eatery", "Saddar", "F-7 Markaz & Saddar Rawalpindi", 25, "Max Rs. 1,800", ["Mon", "Tue", "Wed", "Thu"], ["Alfalah", "UBL"], "https://bankalfalah.com", 33.5985, 73.0532),
+        ("Ginyaki Asian Kitchen", "Eatery", "DHA", "F-7 Markaz & Giga Mall DHA Phase 2 RWP", 25, "Max Rs. 2,200", ["Mon", "Tue", "Wed", "Thu"], ["HBL", "Meezan"], "https://meezanbank.com", 33.5350, 73.1370),
+        ("Taus Traditional Dining", "Eatery", "F-6", "Beverly Centre F-6, Islamabad", 30, "Max Rs. 2,500", ["Mon", "Tue", "Wed"], ["HBL", "Alfalah"], "https://hbl.com", 33.7202, 73.0715),
+    ]
+
+    deals = []
+    for merchant, cat, sector, area, pct, cap, days, banks, url, lat, lng in entries:
+        deals.append({
+            "id": make_deal_id("bankdir", f"{merchant}-{sector}"),
+            "merchant": f"{merchant} — Bank Card Deal",
+            "category": cat,
+            "sector": sector,
+            "area": area,
+            "badge": f"{pct}% OFF",
+            "isBogo": False,
+            "discountValue": pct,
+            "maxCap": cap,
+            "validDays": days,
+            "terms": f"Cash: Full Menu Price | Card: Flat {pct}% off ({cap}) on {', '.join(banks)} cards.",
+            "banks": banks,
+            "mapsQuery": f"{merchant} {area}",
+            "sourceUrl": url,
+            "lat": lat,
+            "lng": lng,
+        })
+    return deals
+
+
 if __name__ == "__main__":
     sources = {
         "KFC_PK": sync_kfc_pk(),
@@ -900,6 +939,8 @@ if __name__ == "__main__":
             push_to_sheet("BUFFET_ISB", sync_buffets_isb())
             push_to_sheet("RWP_DEALS", sync_rawalpindi_deals())
             push_to_sheet("LOCAL_EATERIES", sync_local_eateries_twin_cities())
+            push_to_sheet("BANK_DIRECTORY_TC", sync_bank_directory_tc())
+
 
             
         except Exception as err:
