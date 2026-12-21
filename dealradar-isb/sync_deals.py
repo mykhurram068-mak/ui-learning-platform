@@ -193,8 +193,7 @@ def scrape_cheezious_pk() -> list[dict]:
     except Exception as exc:
         print(f"[ERROR] Cheezious live scrape failed: {exc}")
         return []
-
-    return deals
+        return deals
 
 
 # ------------------------------------------------------------------------------
