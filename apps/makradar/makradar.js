@@ -18,7 +18,7 @@ const parseDays = value => {
 
 const state = {
   deals: safeJSON(localStorage.getItem(CACHE_KEY), []),
-  banks: [], categories: [], areas: [],
+  banks: [], categories: [], restaurants: [], branches: [], areas: [],
   sector: localStorage.getItem('makradar_area') || 'ALL',
   selectedBrand: 'ALL', selectedWallets: safeJSON(localStorage.getItem('makradar_banks'), []),
   category: 'ALL', payMode: 'ALL', sortBy: 'BEST_CARD', search: '', todayOnly: false,
@@ -104,12 +104,16 @@ async function api(action) {
 async function syncLiveData() {
   $('syncStatus').textContent = 'Syncing…';
   try {
-    const [dealRows, bankRows, categoryRows] = await Promise.all([api('getDeals'), api('getBanks'), api('getCategories')]);
-    if (!Array.isArray(dealRows) || !Array.isArray(bankRows) || !Array.isArray(categoryRows)) throw new Error('API returned an unexpected data shape');
+    const [dealRows, bankRows, categoryRows, restaurantRows, branchRows] = await Promise.all([
+      api('getDeals'), api('getBanks'), api('getCategories'), api('getRestaurants'), api('getBranches')
+    ]);
+    if (![dealRows, bankRows, categoryRows, restaurantRows, branchRows].every(Array.isArray)) throw new Error('API returned an unexpected data shape');
     state.banks = bankRows; state.categories = categoryRows;
+    state.restaurants = restaurantRows; state.branches = branchRows.map(normalizeBranch);
+    populateAreasFromBranches();
     state.deals = dealRows.map(normalizeDeal).filter(d => d.id);
     localStorage.setItem(CACHE_KEY, JSON.stringify(state.deals));
-    renderDynamicFilters(); renderBrands(); renderWallets(); renderDeals();
+    renderDynamicFilters(); renderBrands(); renderWallets(); renderDeals(); renderRestaurants();
     const newest = state.deals.map(d => d.lastCheckedAt).filter(Boolean).sort().pop();
     $('syncStatus').textContent = `Live · ${state.deals.length} verified deal${state.deals.length === 1 ? '' : 's'}`;
     if (newest) $('syncStatus').title = `Most recent verification: ${new Date(newest).toLocaleString()}`;
@@ -117,6 +121,7 @@ async function syncLiveData() {
     console.error('MAKRadar sync failed:', error);
     $('syncStatus').textContent = state.deals.length ? 'Offline cache' : 'Feed unavailable';
     if (!state.deals.length) renderDeals();
+    renderRestaurants();
   }
 }
 function renderDynamicFilters() {
@@ -128,12 +133,71 @@ function renderDynamicFilters() {
     tabs.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
     state.category = tab.dataset.cat; renderDeals();
   }));
-  // Keep the hand-curated Twin Cities area list in index.html. Branch records
-  // remain the source of truth for deal matching and exact GPS distances.
+  // Keep the curated fallback areas, and append verified branch areas from Sheets.
   const areaSelect = $('sectorSelect');
   areaSelect.value = [...areaSelect.options].some(o => o.value === state.sector) ? state.sector : 'ALL';
   state.sector = areaSelect.value;
 }
+function normalizeBranch(row) {
+  const latitude = asNumber(row.latitude), longitude = asNumber(row.longitude);
+  const location = [row.address, row.area, row.city].filter(Boolean).join(', ');
+  const fallbackMap = location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}` : '';
+  return {
+    id: String(row.branch_id || ''), restaurantId: String(row.restaurant_id || ''),
+    name: String(row.branch_name || row.area || 'Branch'), city: String(row.city || ''),
+    area: String(row.area || ''), address: String(row.address || ''),
+    latitude, longitude, mapsUrl: safeHttpUrl(row.google_maps_url) || fallbackMap,
+    phone: String(row.phone || '')
+  };
+}
+function populateAreasFromBranches() {
+  const select = $('sectorSelect');
+  const known = new Set([...select.options].map(option => option.value.toLowerCase()));
+  const groups = new Map();
+  state.branches.forEach(branch => {
+    const area = branch.area.trim();
+    if (!area || known.has(area.toLowerCase())) return;
+    const city = branch.city || 'Other locations';
+    if (!groups.has(city)) groups.set(city, []);
+    groups.get(city).push(area);
+    known.add(area.toLowerCase());
+  });
+  groups.forEach((areas, city) => {
+    let group = [...select.querySelectorAll('optgroup')].find(item => item.label.toLowerCase() === city.toLowerCase());
+    if (!group) { group = document.createElement('optgroup'); group.label = city; select.appendChild(group); }
+    [...new Set(areas)].sort().forEach(area => {
+      const option = document.createElement('option'); option.value = area; option.textContent = area; group.appendChild(option);
+    });
+  });
+}
+function renderRestaurants() {
+  const host = $('restaurantGrid');
+  if (!host) return;
+  const query = state.search.toLowerCase().trim();
+  const visible = state.restaurants.filter(restaurant => {
+    const branches = state.branches.filter(branch => branch.restaurantId === String(restaurant.restaurant_id || ''));
+    const text = [restaurant.restaurant_name, restaurant.cuisine_primary, restaurant.description,
+      ...branches.flatMap(branch => [branch.city, branch.area, branch.address])].join(' ').toLowerCase();
+    return (!query || text.includes(query)) && (state.sector === 'ALL' || branches.some(branch =>
+      [branch.city, branch.area, branch.address].some(value => String(value || '').toLowerCase().includes(state.sector.toLowerCase()))));
+  });
+  $('restaurantCount').textContent = `${visible.length} restaurant${visible.length === 1 ? '' : 's'}`;
+  if (!visible.length) {
+    host.innerHTML = '<div class="empty-box"><h3>No matching restaurants</h3><p>Try a different search or area. Restaurant listings appear independently of deal availability.</p></div>';
+    return;
+  }
+  host.innerHTML = visible.map(restaurant => {
+    const id = String(restaurant.restaurant_id || '');
+    const branches = state.branches.filter(branch => branch.restaurantId === id);
+    const website = safeHttpUrl(restaurant.website_url);
+    const branchMarkup = branches.length ? branches.map(branch =>
+      `<li><span><strong>${escapeHTML(branch.name)}</strong><small>${escapeHTML([branch.area, branch.city].filter(Boolean).join(' · ') || branch.address || 'Verified location')}</small></span>${branch.mapsUrl ? `<a href="${escapeHTML(branch.mapsUrl)}" target="_blank" rel="noopener noreferrer">Map ↗</a>` : ''}</li>`
+    ).join('') : '<li class="branch-pending">Branch locations are awaiting verification.</li>';
+    const statusText = String(restaurant.status || '').toLowerCase() === 'active_candidate' ? 'Restaurant listing · candidate' : 'Restaurant listing';
+    return `<article class="restaurant-card"><div class="restaurant-card-top"><div><span class="restaurant-status">${escapeHTML(statusText)}</span><h3>${escapeHTML(restaurant.restaurant_name || 'Restaurant')}</h3><p>${escapeHTML(restaurant.cuisine_primary || 'Restaurant')}</p></div><span class="branch-count">${branches.length} verified branch${branches.length === 1 ? '' : 'es'}</span></div>${restaurant.description ? `<p class="restaurant-description">${escapeHTML(restaurant.description)}</p>` : ''}<ul class="branch-list">${branchMarkup}</ul><div class="restaurant-actions">${website ? `<a class="act-btn primary" href="${escapeHTML(website)}" target="_blank" rel="noopener noreferrer">Official website ↗</a>` : '<span class="restaurant-no-link">Official website not listed</span>'}</div></article>`;
+  }).join('');
+}
+
 function renderBrands() {
   const counts = {};
   state.deals.forEach(d => { const brand = getBrand(d); counts[brand] = (counts[brand] || 0) + 1; });
@@ -172,6 +236,7 @@ function renderDeals() {
     return b._payCompare.extraCardGain - a._payCompare.extraCardGain;
   });
   $('resultsMeta').innerHTML = `Showing <strong>${enriched.length}</strong> deal${enriched.length === 1 ? '' : 's'}`;
+  renderRestaurants();
   if (!enriched.length) {
     $('dealGrid').innerHTML = `<div class="empty-box"><h3>No verified deals to show yet</h3><p>Try another area or clear your filters. New offers appear here after they are verified and published.</p></div>`;
     return;
@@ -246,5 +311,5 @@ function setupInstallPrompt() {
 }
 
 bindEvents(); setupInstallPrompt();
-renderBrands(); renderWallets(); renderDeals();
+renderBrands(); renderWallets(); renderDeals(); renderRestaurants();
 syncLiveData();

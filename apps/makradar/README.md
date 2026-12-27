@@ -35,11 +35,17 @@ The expected envelope is `{ "ok": true, "data": [...] }`. Deal rows are adapted 
 
 - No demo offers are included. An empty spreadsheet correctly displays an empty state.
 - The frontend uses branch latitude/longitude returned by the API for Haversine distance calculations. It does not save visitor GPS coordinates.
-- Bank and category chips are populated from the live API. The area dropdown retains the initial Twin Cities area list in the HTML.
+- Bank and category chips are populated from the live API. Restaurant cards are populated from `getRestaurants`; verified branch details are joined from `getBranches`. The area dropdown keeps its curated Twin Cities options and appends verified branch areas returned by the API.
 - The UI treats offers with a `bank_id`/bank name or eligible-card field as card offers; offers without bank eligibility are treated as restaurant/cash offers. Ensure `bank_id` is populated consistently in the Deals sheet for bank-card discounts.
 - The workbook's `valid_days` values should use weekday abbreviations (Mon, Tue, Wed, Thu, Fri, Sat, Sun), comma- or semicolon-separated, or `ALL`.
 - `source_url` should be an official/public source URL. The UI only links HTTP(S) sources.
 - If a deal applies to multiple banks, the current workbook schema has one `bank_id` per deal. Create one deal row per bank eligibility or extend the API schema before expecting multi-bank chips on one deal.
+
+## Required Apps Script update for this build
+
+The current deployed API already supports `getRestaurants`, `getDeals`, `getBanks`, and `getCategories`. This frontend build additionally requests `getBranches`. Before uploading this frontend, apply the small patch in `APPS_SCRIPT_PATCH.js` to `Code.gs`: add the `getBranches` route case and the `isTrue_` helper, then deploy the existing Web App as a new version. The endpoint intentionally returns only branches whose `status` is `active` and whose `location_verified` field is true. Unverified branch addresses and coordinates are not shown.
+
+If no branch has been verified yet, the directory still lists restaurants but shows that branch locations are awaiting verification. This is expected and does not affect deal publication rules.
 
 ## Before going live
 
