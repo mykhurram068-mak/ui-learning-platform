@@ -62,8 +62,14 @@ function normalizeDeal(row) {
   const isBankDeal = Boolean(bankName || row.bank_id || eligible || /bank|card/i.test(String(row.deal_type || '')));
   const banks = bankName ? [bankName] : [];
   if (!isBankDeal) banks.push('Walk-In');
-  const area = [row.area, row.branch_name].filter(Boolean).join(' · ') || row.city || 'Twin Cities';
-  const location = [row.address, row.area, row.city].filter(Boolean).join(', ');
+  // A blank branch_id means the deal is available at every active, verified
+  // branch belonging to this restaurant. A populated branch_id stays branch-specific.
+  const branchLocations = row.branch_id
+    ? state.branches.filter(branch => branch.id === String(row.branch_id))
+    : state.branches.filter(branch => branch.restaurantId === String(row.restaurant_id || ''));
+  const primaryBranch = branchLocations[0] || null;
+  const area = [row.area || primaryBranch?.area, row.branch_name || primaryBranch?.name].filter(Boolean).join(' · ') || row.city || primaryBranch?.city || 'Twin Cities';
+  const location = [row.address || primaryBranch?.address, row.area || primaryBranch?.area, row.city || primaryBranch?.city].filter(Boolean).join(', ');
   const title = row.deal_title || row.restaurant_name || 'Verified offer';
   let badge = pct != null && pct > 0 ? `${pct}% OFF` : (discounted != null ? `Rs. ${discounted.toLocaleString('en-PK')} DEAL` : 'VERIFIED DEAL');
   if (original != null && discounted != null && original > discounted && !pct) badge = `SAVE Rs. ${(original-discounted).toLocaleString('en-PK')}`;
@@ -76,8 +82,10 @@ function normalizeDeal(row) {
     id: String(row.deal_id || ''), restaurantId: row.restaurant_id || '', branchId: row.branch_id || '',
     merchant: row.restaurant_name || title, title, description: row.deal_description || '',
     category: (state.categories.find(c => c.category_id === row.category_id)?.category_name) || row.category_name || row.category_id || 'Other', categoryId: row.category_id || '',
-    sector: row.area || '', area, city: row.city || '', address: row.address || '',
-    latitude: asNumber(row.latitude), longitude: asNumber(row.longitude),
+    sector: row.area || primaryBranch?.area || '', area, city: row.city || primaryBranch?.city || '', address: row.address || primaryBranch?.address || '',
+    branchLocations,
+    latitude: asNumber(row.latitude) ?? primaryBranch?.latitude ?? null,
+    longitude: asNumber(row.longitude) ?? primaryBranch?.longitude ?? null,
     badge, discountValue: pct || (original && discounted != null && original > 0 ? Math.round((original-discounted)/original*100) : 0),
     originalPrice: original, discountedPrice: discounted, cashOffer: cashText, cardOffer: cardText,
     cardAdvantageScore: isBankDeal ? (pct || 0) : 0, banks, eligibleCard: eligible,
@@ -90,14 +98,32 @@ function normalizeDeal(row) {
 }
 function getBrand(deal) { return deal.merchant || 'Other'; }
 function isDealValidToday(deal) { return !deal.validDays.length || deal.validDays.includes('ALL') || deal.validDays.includes(TODAY_SHORT); }
+function nearestBranchForDeal(deal) {
+  const branches = Array.isArray(deal.branchLocations) ? deal.branchLocations : [];
+  if (!branches.length) return null;
+  if (!state.userCoords) return branches[0];
+  return branches.reduce((best, branch) => {
+    if (!Number.isFinite(branch.latitude) || !Number.isFinite(branch.longitude)) return best;
+    const distance = haversineKm(state.userCoords.lat, state.userCoords.lng, branch.latitude, branch.longitude);
+    return !best || distance < best.distance ? { branch, distance } : best;
+  }, null)?.branch || branches[0];
+}
 function dealDistance(deal) {
-  if (!state.userCoords || !Number.isFinite(deal.latitude) || !Number.isFinite(deal.longitude)) return null;
+  if (!state.userCoords) return null;
+  const branches = Array.isArray(deal.branchLocations) ? deal.branchLocations : [];
+  const distances = branches
+    .filter(branch => Number.isFinite(branch.latitude) && Number.isFinite(branch.longitude))
+    .map(branch => haversineKm(state.userCoords.lat, state.userCoords.lng, branch.latitude, branch.longitude));
+  if (distances.length) return Math.min(...distances);
+  if (!Number.isFinite(deal.latitude) || !Number.isFinite(deal.longitude)) return null;
   return haversineKm(state.userCoords.lat, state.userCoords.lng, deal.latitude, deal.longitude);
 }
 function matchesArea(deal) {
   if (state.sector === 'ALL') return true;
   const target = state.sector.toLowerCase();
-  return [deal.sector, deal.area, deal.address].some(v => String(v || '').toLowerCase().includes(target));
+  const branchMatches = (deal.branchLocations || []).some(branch =>
+    [branch.city, branch.area, branch.address, branch.name].some(value => String(value || '').toLowerCase().includes(target)));
+  return branchMatches || [deal.sector, deal.area, deal.address].some(v => String(v || '').toLowerCase().includes(target));
 }
 function cashCard(deal) {
   return { cashText: deal.cashOffer, cardText: deal.cardOffer, extraCardGain: deal.cardAdvantageScore || 0 };
@@ -235,9 +261,10 @@ function renderDeals() {
     const categoryMatch = state.category === 'ALL' || (state.category === 'SAVED' ? state.savedIds.includes(d.id) : d.categoryId === state.category || d.category === state.category);
     const bankMatch = !state.selectedWallets.length || d.banks.some(b => state.selectedWallets.includes(b));
     const paymentMatch = state.payMode === 'ALL' || (state.payMode === 'CARD_ONLY' && d.isBankDeal) || (state.payMode === 'CASH_OK' && !d.isBankDeal);
-    const searchMatch = !query || [d.merchant,d.title,d.area,d.address,d.terms,d.category,d.city,...d.banks].join(' ').toLowerCase().includes(query);
+    const branchSearchText = (d.branchLocations || []).flatMap(branch => [branch.name, branch.city, branch.area, branch.address]);
+    const searchMatch = !query || [d.merchant,d.title,d.area,d.address,d.terms,d.category,d.city,...branchSearchText,...d.banks].join(' ').toLowerCase().includes(query);
     return notExpired && matchesArea(d) && (state.selectedBrand === 'ALL' || getBrand(d) === state.selectedBrand) && categoryMatch && bankMatch && paymentMatch && (!state.todayOnly || isDealValidToday(d)) && searchMatch;
-  }).map(d => ({...d, _distanceKm:dealDistance(d), _payCompare:cashCard(d)}));
+  }).map(d => ({...d, _nearestBranch:nearestBranchForDeal(d), _distanceKm:dealDistance(d), _payCompare:cashCard(d)}));
   enriched.sort((a,b) => {
     if (state.sortBy === 'NEAREST') return (a._distanceKm ?? Infinity) - (b._distanceKm ?? Infinity);
     if (state.sortBy === 'RECENT') return new Date(b.lastCheckedAt || 0) - new Date(a.lastCheckedAt || 0);
@@ -253,12 +280,14 @@ function renderDeals() {
   $('dealGrid').innerHTML = enriched.map(deal => {
     const saved = state.savedIds.includes(deal.id), days = deal.validDays.length ? (deal.validDays.includes('ALL') ? 'All week' : deal.validDays.join(', ')) : 'Check offer days';
     const distance = deal._distanceKm == null ? '' : `<span class="distance-badge">📍 ${deal._distanceKm.toFixed(1)} km</span>`;
-    const mapsUrl = deal.mapsUrl;
-    const shareText = `MAKRadar deal: ${deal.title} at ${deal.merchant}. ${deal.badge}. ${deal.area}. ${deal.terms} ${window.location.href}`;
+    const displayBranch = deal._nearestBranch;
+    const displayArea = displayBranch ? [displayBranch.name, displayBranch.area, displayBranch.city].filter(Boolean).join(' · ') : deal.area;
+    const mapsUrl = displayBranch?.mapsUrl || deal.mapsUrl;
+    const shareText = `MAKRadar deal: ${deal.title} at ${deal.merchant}. ${deal.badge}. ${displayArea}. ${deal.terms} ${window.location.href}`;
     const sourceLink = deal.sourceUrl ? `<a href="${escapeHTML(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="act-btn primary">Official ↗</a>` : `<span class="act-btn" aria-label="No public source link">Source on file</span>`;
     const bankTags = deal.banks.map(bank => `<span class="bank-tag ${state.selectedWallets.includes(bank) ? 'match' : ''}">${escapeHTML(bank)}</span>`).join('');
     return `<article class="deal-card"><div><div class="card-top"><div class="badge-group"><span class="badge">${escapeHTML(deal.badge)}</span>${distance}</div><button class="save-btn ${saved ? 'saved' : ''}" data-save="${escapeHTML(deal.id)}" aria-label="${saved ? 'Remove saved deal' : 'Save deal'}">${saved ? '★' : '☆'}</button></div>
-      <h2 class="merchant-title">${escapeHTML(deal.merchant)}</h2><div class="merchant-sub"><span class="cat-pill">${escapeHTML(deal.category)}</span><span>• ${escapeHTML(deal.area)}</span></div>
+      <h2 class="merchant-title">${escapeHTML(deal.merchant)}</h2><div class="merchant-sub"><span class="cat-pill">${escapeHTML(deal.category)}</span><span>• ${escapeHTML(displayArea)}</span></div>
       <p class="deal-description">${escapeHTML(deal.title)}</p>
       <div class="pay-compare"><div class="pay-box"><span class="pay-box-label">💵 Offer / Cash</span><span class="pay-box-val">${escapeHTML(deal._payCompare.cashText)}</span></div><div class="pay-box card-win"><span class="pay-box-label">💳 Bank / Card</span><span class="pay-box-val">${escapeHTML(deal._payCompare.cardText)}</span></div></div>
       <div class="terms-box">${escapeHTML(deal.terms)}<div class="terms-meta"><span>● ${escapeHTML(days)}</span><span class="verified-stamp">✓ ${escapeHTML(timeAgo(deal.lastCheckedAt))}</span>${deal.expiresOn ? `<span>Ends ${escapeHTML(String(deal.expiresOn).slice(0,10))}</span>` : ''}</div></div></div>
