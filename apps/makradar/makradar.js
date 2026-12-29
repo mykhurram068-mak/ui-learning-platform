@@ -5,7 +5,16 @@ const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxHY3kLD1g_q8
 const CACHE_KEY = 'makradar_deals_v1';
 const TODAY_SHORT = new Date().toLocaleDateString('en-US', { weekday: 'short' });
 const $ = id => document.getElementById(id);
-const safeHttpUrl = value => { try { const u = new URL(String(value || ''), window.location.href); return ['http:','https:'].includes(u.protocol) ? u.href : ''; } catch (_) { return ''; } };
+const safeHttpUrl = value => {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(raw, window.location.href);
+    return ['http:', 'https:'].includes(u.protocol) ? u.href : '';
+  } catch (_) {
+    return '';
+  }
+};
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const asNumber = value => value === '' || value == null ? null : Number(value);
 const parseDays = value => {
